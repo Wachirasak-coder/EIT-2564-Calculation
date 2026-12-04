@@ -177,14 +177,16 @@ function field(f, val) {
 let current_ = MODULES[0], vals = {};
 function state() { return vals[current_.id] || {}; }
 function render() {
-  $("#tabs").innerHTML = MODULES.map(m => `<button data-id="${m.id}" aria-current="${m === current_}">${m.name}</button>`).join("") + `<button data-id="data" aria-current="${current_ === "data"}">ตารางข้อมูล</button>`;
+  const nav = MODULES.map((m, i) => `<button type="button" data-id="${m.id}" aria-current="${m === current_}" aria-label="${m.name}"><span class="nav-index" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>${m.name}</button>`).join("") + `<button type="button" data-id="data" aria-current="${current_ === "data"}"><span class="nav-index" aria-hidden="true">DB</span>ตารางข้อมูล</button>`;
+  $("#tabs").innerHTML = nav;
+  $("#mobileTabs").innerHTML = nav;
   if (current_ === "data") return renderData();
   const m = current_;
   vals[m.id] = vals[m.id] || Object.fromEntries(m.fields.map(f => [f.k, f.d]));
   const v = vals[m.id];
-  $("#view").innerHTML = `<div class="card"><h2>${m.name}</h2><p class="sub">${m.desc}</p>
-    <div class="grid">${m.fields.map(f => field(f, v[f.k])).join("")}</div>
-    <div class="btns"><button class="btn" id="go">คำนวณ</button><button class="btn ghost" id="print">พิมพ์ / PDF</button></div></div><div id="out"></div>`;
+  $("#view").innerHTML = `<div class="card calculator"><div class="calculator-header"><span class="module-index" aria-hidden="true">${String(MODULES.indexOf(m) + 1).padStart(2, "0")}</span><div><h2>${m.name}</h2><p class="sub">${m.desc}</p></div></div>
+    <div class="calculator-body"><p class="form-label">CALCULATION INPUTS · ข้อมูลสำหรับคำนวณ</p><div class="grid">${m.fields.map(f => field(f, v[f.k])).join("")}</div>
+    <div class="btns"><button class="btn" id="go" type="button">คำนวณผลลัพธ์ <span aria-hidden="true">→</span></button><button class="btn ghost" id="print" type="button">พิมพ์ / บันทึก PDF</button></div></div></div><div id="out"></div>`;
   document.querySelectorAll("#view [data-k]").forEach(el => el.addEventListener("change", () => {
     v[el.dataset.k] = el.value;
     if (el.dataset.re) { render(); }
@@ -199,7 +201,7 @@ function compute(m, v) {
     const res = m.run(v);
     const cls = res.pass === undefined ? "" : res.pass ? "pass" : "fail";
     out.innerHTML = `<div class="card result ${cls}">
-      ${res.pass === undefined ? "" : `<span class="badge ${cls}">${res.pass ? "ผ่าน" : "ไม่ผ่าน"}</span>`}
+      <div class="result-top"><span class="result-label">CALCULATION RESULT · ผลการคำนวณ</span>${res.pass === undefined ? "" : `<span class="badge ${cls}">${res.pass ? "ผ่าน" : "ไม่ผ่าน"}</span>`}</div>
       <p class="big">${res.big}</p>
       <ol class="steps">${res.steps.map(s => `<li>${s}</li>`).join("")}</ol>
       ${res.note ? `<p class="warn">หมายเหตุ: ${res.note}</p>` : ""}
@@ -208,7 +210,7 @@ function compute(m, v) {
 }
 function renderData() {
   const list = T ? Object.entries(T).filter(([k]) => k !== "meta").flatMap(([g, o]) => typeof o === "object" ? Object.entries(o).map(([id, t]) => `<tr><td>${g}</td><td>${id}</td><td>${t?.title ?? ""}</td></tr>`) : []).join("") : "";
-  $("#view").innerHTML = `<div class="card"><h2>ตารางข้อมูล</h2>
+  $("#view").innerHTML = `<div class="card data-card"><div class="card-heading"><span class="card-icon" aria-hidden="true">▦</span><div><span class="section-eyebrow">REFERENCE DATA</span><h2>ตารางข้อมูล</h2></div></div>
     <p class="sub">เว็บโหลดค่าตารางจาก <code>data/tables.json</code> อัตโนมัติ ถ้าต้องการใช้ค่าที่แก้ไขเอง นำเข้าไฟล์ JSON ได้ (เก็บในเบราว์เซอร์นี้เท่านั้น และใช้แทนค่าเริ่มต้นจนกว่าจะล้าง) ตรวจทานค่ากับมาตรฐานฉบับจริงก่อนใช้งาน</p>
     <div class="btns"><label class="btn">นำเข้าไฟล์ JSON<input type="file" id="imp" accept=".json,application/json" hidden></label>
     <button class="btn ghost" id="exp" ${T ? "" : "disabled"}>ส่งออกไฟล์</button><button class="btn ghost" id="clr">ล้างไฟล์ที่นำเข้า</button></div>
@@ -225,10 +227,14 @@ function status(src) {
   el.className = "status " + (T ? "ok" : "bad");
   el.textContent = T ? `ค่าตาราง: ${src}` : "ยังไม่มีค่าตาราง — นำเข้าที่แท็บ \"ตารางข้อมูล\"";
 }
-$("#tabs").addEventListener("click", e => {
-  const id = e.target.dataset?.id; if (!id) return;
-  current_ = id === "data" ? "data" : MODULES.find(m => m.id === id); render();
-});
+for (const nav of [$("#tabs"), $("#mobileTabs")]) {
+  nav.addEventListener("click", e => {
+    const id = e.target.closest("button[data-id]")?.dataset.id;
+    if (!id) return;
+    current_ = id === "data" ? "data" : MODULES.find(m => m.id === id);
+    render();
+  });
+}
 $("#pjDate").valueAsDate = new Date();
 const { T: t0, source } = await loadTables();
 T = t0; status(source);
