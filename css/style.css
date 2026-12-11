@@ -49,7 +49,7 @@ h1,h2,h3,h4{margin:0;font-weight:700;line-height:1.3}
 .status.ok:before{background:#3f9a3a}.status.bad:before{background:var(--bad)}
 
 /* Search */
-.finder{padding-block:clamp(28px,6vw,72px) 0}
+.finder{padding-block:clamp(28px,6vw,72px) clamp(32px,5vw,56px);border-bottom:2px solid var(--ink)}
 .finder h2{font-size:var(--s4);line-height:1.12;letter-spacing:-.025em;max-width:12em}
 .lede{margin:18px 0 28px;max-width:34em;color:var(--steel);font-size:var(--s1);font-weight:300;line-height:1.55}
 .search-box{display:flex;align-items:stretch;max-width:780px;background:var(--sheet);border:2px solid var(--ink);border-radius:4px}
@@ -64,48 +64,14 @@ h1,h2,h3,h4{margin:0;font-weight:700;line-height:1.3}
 .quick-search button{border:1px solid var(--rule);background:transparent;border-radius:3px;padding:4px 12px}
 .quick-search button:hover{border-color:var(--ink);background:var(--sheet)}
 
-/* The spine: one bar per page of the standard, grouped by chapter */
-.spine{margin:clamp(36px,6vw,64px) 0 0;padding-bottom:28px;border-bottom:2px solid var(--ink)}
-.spine-track{display:flex;gap:3px;height:96px}
-.seg{flex-basis:0;min-width:0;display:flex;flex-direction:column;gap:6px;border:0;padding:0;background:none;text-align:left}
-.seg:disabled{cursor:default}
-.bars{flex:1;display:flex;align-items:flex-end;gap:1px;border-bottom:1px solid var(--ink)}
-.bars i{flex:1 1 0;min-width:0;height:34%;background:#b9c0bb;transition:height .45s cubic-bezier(.2,.7,.2,1) var(--d,0ms),background-color .3s var(--d,0ms)}
-.seg:nth-child(odd) .bars i{background:#aab2ac}
-.searched .bars i{height:14%;background:#c7cdc8}
-.searched .bars i.hit{height:calc(var(--h,1)*100%);background:var(--live)}
-.seg-label{font-size:11px;line-height:1;color:var(--steel);white-space:nowrap;overflow:hidden}
-.seg[data-ch="11"] .seg-label{visibility:hidden}
-.seg:not(:disabled):hover .bars{background:rgba(255,255,255,.55)}
-.seg:not(:disabled):hover .seg-label{color:var(--ink)}
-.filtered .seg[aria-pressed=false] .bars i.hit{background:#a88a78}
-.seg[aria-pressed=true] .bars{background:var(--sheet);box-shadow:0 0 0 1px var(--live)}
-.seg[aria-pressed=true] .seg-label{color:var(--live);font-weight:700}
-.spine figcaption{margin-top:14px;font-size:var(--s-1);color:var(--steel);max-width:60em}
-
 /* Two columns */
-.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,410px);gap:clamp(28px,5vw,64px);padding-block:36px 72px;align-items:start}
+.layout{max-width:780px;padding-block:clamp(36px,5vw,56px) 72px}
 .col-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
 .col-head h2{font-size:var(--s1)}
 .count{font-size:var(--s-1);color:var(--steel)}
 .message{padding:22px 0;color:var(--steel);font-size:var(--s-1)}
 .message strong{display:block;color:var(--ink);font-size:var(--s0)}
 .message p{margin:4px 0 0}
-
-/* Page hits read like entries in a book index: folio on the left */
-.page-list{list-style:none;margin:0;padding:0}
-.page-hit{display:grid;grid-template-columns:72px minmax(0,1fr);gap:18px;padding:20px 0;border-bottom:1px solid var(--rule)}
-.folio{margin:0;font-size:var(--s2);font-weight:700;line-height:1;color:var(--live);text-align:right}
-.folio span{display:block;font-size:11px;font-weight:400;color:var(--steel);margin-bottom:5px}
-.page-body h3{font-size:var(--s-1);color:var(--steel);font-weight:400;margin-bottom:6px}
-.page-body>p{margin:0;max-width:44em;font-size:var(--s0);line-height:1.8;overflow-wrap:anywhere}
-mark{background:var(--earth);color:var(--ink);padding:0 2px;border-radius:1px}
-details{margin-top:10px}
-summary{display:inline-block;font-size:var(--s-1);color:var(--neutral);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-summary:hover{color:var(--ink)}
-.page-text{white-space:pre-wrap;margin:12px 0 0;padding:16px;background:var(--sheet);border-left:3px solid var(--rule);font-size:var(--s-1);line-height:1.75;max-height:380px;overflow:auto}
-.more{margin-top:20px;border:1px solid var(--ink);background:transparent;border-radius:3px;padding:9px 18px;font-weight:700;font-size:var(--s-1)}
-.more:hover{background:var(--sheet)}
 
 /* Topics and tools */
 .topic{padding:18px 0;border-bottom:1px solid var(--rule)}
@@ -124,7 +90,6 @@ summary:hover{color:var(--ink)}
 .answer-form{margin-top:16px;padding-top:16px;border-top:1px dashed var(--rule)}
 .answer-form h4{font-size:var(--s0);margin-bottom:12px}
 .guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.guide-grid label:has(select){grid-column:1/-1}
 label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--steel);min-width:0}
 input,select{width:100%;min-width:0;height:42px;border:1px solid #aeb6b1;border-radius:3px;background:#fff;padding:8px 10px;font-size:var(--s0)}
 input:hover,select:hover{border-color:var(--ink)}
@@ -147,21 +112,13 @@ input:focus,select:focus{border-color:var(--neutral);outline:0;box-shadow:0 0 0 
 .foot{padding-block:0 40px;font-size:12px;color:var(--steel)}
 .foot p{margin:0;padding-top:24px;border-top:1px solid var(--rule)}
 
-@media(max-width:960px){.layout{grid-template-columns:1fr}.tools{order:-1}}
 @media(max-width:600px){
   .top-meta span:first-child{display:none}
   .lede{font-size:var(--s0)}
   .search-box input{font-size:var(--s0);padding:12px 8px}
   .search-icon{margin-left:10px;width:20px}
   .search-box button{padding:0 16px}
-  .spine-track{height:72px;gap:2px}
-  .bars{gap:0}
-  .seg-label{font-size:9px}
-  .seg:nth-child(n+12):nth-child(-n+15) .seg-label{visibility:hidden}
-  .searched .bars i.hit{min-width:1px}
-  .page-hit{grid-template-columns:48px minmax(0,1fr);gap:12px}
-  .folio{font-size:var(--s1)}
   .guide-grid{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
-@media print{.wire-band,.search-box,.quick-search,.spine,.topic-action,.more,.foot{display:none!important}body{background:#fff}.layout{display:block}}
+@media print{.wire-band,.search-box,.quick-search,.topic-action,.foot{display:none!important}body{background:#fff}}

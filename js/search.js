@@ -16,89 +16,7 @@ const topics = [
   ["transformer","เครื่องป้องกันหม้อแปลง","พิกัดอุปกรณ์ป้องกันกระแสเกินหม้อแปลง","6-5","หม้อแปลง transformer"],
   ["condo","โหลดและมิเตอร์อาคารชุด","โหลดห้องชุด มิเตอร์ และโคอินซิเดนต์แฟกเตอร์","9-1,9-2,9-3,9-4,9-5,9-6","อาคารชุด ห้องชุด condo"]
 ];
-const chapters = [
-  [1,"ส่วนนำ","ส่วนนำและสารบัญ"],[37,"1","บทที่ 1 นิยามและข้อกำหนดทั่วไป"],[65,"2","บทที่ 2 มาตรฐานสายไฟฟ้าและบริภัณฑ์ไฟฟ้า"],
-  [73,"3","บทที่ 3 ตัวนำประธาน สายป้อน วงจรย่อย"],[87,"4","บทที่ 4 การต่อลงดิน"],[103,"5","บทที่ 5 ข้อกำหนดการเดินสายและวัสดุ"],
-  [171,"6","บทที่ 6 บริภัณฑ์ไฟฟ้า"],[199,"7","บทที่ 7 บริเวณอันตราย"],[225,"8","บทที่ 8 สถานที่เฉพาะ"],
-  [237,"9","บทที่ 9 อาคารชุด อาคารสูง อาคารขนาดใหญ่พิเศษ"],[249,"10","บทที่ 10 บริภัณฑ์เฉพาะงาน"],[275,"11","บทที่ 11 (ว่าง)"],
-  [277,"12","บทที่ 12 วงจรไฟฟ้าช่วยชีวิต"],[283,"13","บทที่ 13 อาคารใต้ผิวดิน"],[287,"14","บทที่ 14 การติดตั้งไฟฟ้าชั่วคราว"],
-  [291,"ผนวก","ภาคผนวก"]
-];
-const chapterOf = n => { let c = 0; chapters.forEach((ch,i) => { if (n >= ch[0]) c = i; }); return c; };
-let T = null, query = "", active = null, standardPages = null, visiblePdf = 5, chapterFilter = null, hitsAll = [];
-function buildSpine() {
-  const total = standardPages.length;
-  $("#spine").innerHTML = chapters.map((ch,i) => {
-    const end = (chapters[i+1]?.[0] ?? total+1) - 1, count = end - ch[0] + 1;
-    let bars = "";
-    for (let p = ch[0]; p <= end; p++) bars += '<i data-p="' + p + '" style="--d:' + Math.round(p*1.6) + 'ms"></i>';
-    return '<button type="button" class="seg" data-ch="' + i + '" style="flex-grow:' + count + '" aria-pressed="false" disabled aria-label="' + escapeHtml(ch[2] + ", หน้า " + ch[0] + "–" + end) + '"><span class="bars">' + bars + '</span><span class="seg-label">' + ch[1] + '</span></button>';
-  }).join("");
-}
-function paintSpine() {
-  const max = Math.max(1,...hitsAll.map(h => h.rank));
-  const rank = new Map(hitsAll.map(h => [h.page.pdfPage,h.rank]));
-  const perChapter = new Map();
-  hitsAll.forEach(h => { const c = chapterOf(h.page.pdfPage); perChapter.set(c,(perChapter.get(c) || 0) + 1); });
-  document.querySelectorAll("#spine i").forEach(bar => {
-    const r = rank.get(Number(bar.dataset.p));
-    bar.classList.toggle("hit",!!r);
-    bar.style.setProperty("--h",r ? (0.45 + 0.55*r/max).toFixed(2) : "");
-  });
-  document.querySelectorAll("#spine .seg").forEach(seg => {
-    const i = Number(seg.dataset.ch), n = perChapter.get(i) || 0;
-    seg.disabled = !n;
-    seg.setAttribute("aria-pressed",String(chapterFilter === i));
-    seg.title = chapters[i][2] + (n ? ", พบ " + n + " หน้า" : "");
-  });
-  $("#spine").classList.toggle("searched",!!query);
-  $("#spine").classList.toggle("filtered",chapterFilter !== null);
-  const cap = $("#spineCaption");
-  if (!query) return;
-  if (!hitsAll.length) { cap.textContent = "ไม่พบคำนี้ในหน้าใดของมาตรฐาน"; return; }
-  const top = [...perChapter.entries()].sort((a,b) => b[1]-a[1])[0];
-  cap.textContent = chapterFilter !== null
-    ? "แสดงเฉพาะ " + chapters[chapterFilter][2] + " (" + (perChapter.get(chapterFilter) || 0) + " หน้า) กดบทเดิมอีกครั้งเพื่อดูทุกบท"
-    : "พบใน " + hitsAll.length + " หน้า มากที่สุดใน" + chapters[top[0]][2] + " (" + top[1] + " หน้า) กดที่บทเพื่อดูเฉพาะบทนั้น";
-}
-function renderPdf() {
-  const root = $("#pdfResults");
-  if (!standardPages) {
-    $("#pdfCount").textContent = "ยังไม่มีดัชนี";
-    root.innerHTML = '<div class="message">โหลดดัชนีข้อความมาตรฐานไม่ได้ ตรวจว่ามีไฟล์ data/standard-pages.json</div>';
-    return;
-  }
-  if (!query) {
-    hitsAll = []; paintSpine();
-    $("#pdfCount").textContent = standardPages.length + " หน้า";
-    root.innerHTML = '<div class="message">พิมพ์คำ เลขข้อ หรือเลขตารางในช่องค้นหา ผลจะแสดงที่นี่พร้อมเลขหน้า</div>';
-    return;
-  }
-  const normalized = query.normalize("NFC").toLowerCase().replace(/ค้นหา|เมื่อทราบ|อยากทราบ|ต้องการทราบ/g, " ").trim();
-  const terms = normalized.split(/\s+/).filter(word => word.length > 1);
-  if (!terms.length && normalized) terms.push(normalized);
-  hitsAll = standardPages.map(page => {
-    const lower = page.text.toLowerCase();
-    const matches = terms.filter(term => lower.includes(term));
-    const phrase = normalized && lower.includes(normalized);
-    return { page, rank: matches.length + (phrase ? 5 : 0), match: matches.sort((a,b) => b.length-a.length)[0] };
-  }).filter(hit => hit.rank).sort((a,b) => b.rank-a.rank || a.page.pdfPage-b.page.pdfPage);
-  if (chapterFilter !== null && !hitsAll.some(h => chapterOf(h.page.pdfPage) === chapterFilter)) chapterFilter = null;
-  paintSpine();
-  const hits = chapterFilter === null ? hitsAll : hitsAll.filter(h => chapterOf(h.page.pdfPage) === chapterFilter);
-  $("#pdfCount").textContent = hits.length + " หน้า";
-  if (!hits.length) {
-    root.innerHTML = '<div class="message">ไม่พบข้อความนี้ในมาตรฐาน ลองใช้คำที่สั้นลง หรือค้นด้วยเลขตาราง เช่น 4-1</div>';
-    return;
-  }
-  root.innerHTML = '<ol class="page-list">' + hits.slice(0,visiblePdf).map(({page,match}) => {
-    const position = page.text.toLowerCase().indexOf(match);
-    const start = Math.max(0,position-70), end = Math.min(page.text.length,position+match.length+145);
-    const snippet = (start ? "…" : "") + page.text.slice(start,position);
-    const tail = page.text.slice(position+match.length,end) + (end < page.text.length ? "…" : "");
-    return '<li class="page-hit"><p class="folio"><span>หน้า</span>' + page.pdfPage + '</p><div class="page-body"><h3>' + escapeHtml(chapters[chapterOf(page.pdfPage)][2]) + '</h3><p>' + escapeHtml(snippet) + '<mark>' + escapeHtml(page.text.slice(position,position+match.length)) + '</mark>' + escapeHtml(tail) + '</p><details><summary>อ่านข้อความทั้งหน้า</summary><p class="page-text">' + escapeHtml(page.text) + '</p></details></div></li>';
-  }).join("") + '</ol>' + (hits.length > visiblePdf ? '<button class="more" type="button" id="morePdf">แสดงอีก ' + Math.min(5,hits.length-visiblePdf) + ' หน้า (เหลือ ' + (hits.length-visiblePdf) + ')</button>' : "");
-}
+let T = null, query = "", active = null;
 function score(t) {
   if (!query) return 1;
   const hay = t.slice(1).join(" ").toLowerCase();
@@ -130,7 +48,6 @@ function render() {
     return '<article class="topic' + (action ? ' has-tool' : '') + (active === t[0] ? ' open' : '') + '"><div class="topic-head"><h3>' + escapeHtml(t[1]) + '</h3>' + action + '</div><p>' + escapeHtml(t[2]) + '</p><p class="refs">' + refs + '</p>' + (active === t[0] ? form(t[0]) : '') + '</article>';
   }).join("") : '<div class="message"><strong>ไม่มีหัวข้อเครื่องมือที่ตรงกับคำนี้</strong><p>ลองค้น “สายดิน”, “ขนาดสายไฟ”, “มิเตอร์” หรือเลขตาราง เช่น “4-1”</p></div>';
   if (active === "cable" && $("#cableForm")) columns($("#cableForm"));
-  renderPdf();
 }
 function positive(value,label) {
   const n = Number(value);
@@ -169,17 +86,13 @@ function cableResult(f) {
   const note = "เงื่อนไข: " + table.title + "; " + table.columns[column].label + "; " + phase + " เฟส " + voltage + " V; " + ambientC + "°C; " + circuits + " วงจร ยังไม่ได้ตรวจแรงดันตก ความยาวสาย และเงื่อนไขติดตั้งอื่น";
   return answer(title,r.steps,r.ref + ", ตาราง 5-8, 5-43/5-44",note);
 }
-$("#searchForm").addEventListener("submit",e => { e.preventDefault(); query = $("#searchInput").value.trim(); active = null; visiblePdf = 5; chapterFilter = null; render(); });
-$("#spine").addEventListener("click",e => { const seg = e.target.closest(".seg"); if (!seg || seg.disabled) return; const i = Number(seg.dataset.ch); chapterFilter = chapterFilter === i ? null : i; visiblePdf = 5; renderPdf(); });
-document.querySelectorAll("[data-query]").forEach(b => b.addEventListener("click",() => { query = b.dataset.query; $("#searchInput").value = query; active = query === "ขนาดสายดิน" ? "ground" : query === "ขนาดสายไฟ" ? "cable" : null; visiblePdf = 5; chapterFilter = null; render(); }));
-$("#pdfResults").addEventListener("click",e => { if (e.target.id === "morePdf") { visiblePdf += 5; renderPdf(); } });
+$("#searchForm").addEventListener("submit",e => { e.preventDefault(); query = $("#searchInput").value.trim(); active = null; render(); });
+document.querySelectorAll("[data-query]").forEach(b => b.addEventListener("click",() => { query = b.dataset.query; $("#searchInput").value = query; active = query === "ขนาดสายดิน" ? "ground" : query === "ขนาดสายไฟ" ? "cable" : null; render(); }));
 $("#results").addEventListener("click",e => { const b = e.target.closest("[data-open]"); if (!b) return; active = active === b.dataset.open ? null : b.dataset.open; render(); });
 $("#results").addEventListener("change",e => { if (e.target.name === "table") columns(e.target.form); });
 $("#results").addEventListener("submit",e => { e.preventDefault(); const output = e.target.querySelector(".answer-output"); try { output.innerHTML = e.target.id === "groundForm" ? groundingResult(e.target) : cableResult(e.target); } catch (error) { output.innerHTML = '<p class="inline-error">' + escapeHtml(error.message) + '</p>'; } });
-const [loaded, book] = await Promise.all([loadTables(), fetch("data/standard-pages.json").then(r => r.ok ? r.json() : null).catch(() => null)]);
+const loaded = await loadTables();
 T = loaded.T;
-standardPages = book?.pages || null;
-if (standardPages) buildSpine();
-$("#dataStatus").textContent = standardPages && T ? "พร้อมค้น " + standardPages.length + " หน้า" : "ข้อมูลบางส่วนโหลดไม่ได้";
-$("#dataStatus").classList.add(standardPages && T ? "ok" : "bad");
+$("#dataStatus").textContent = T ? "ข้อมูลอ้างอิงพร้อมใช้งาน" : "ข้อมูลอ้างอิงไม่พร้อม";
+$("#dataStatus").classList.add(T ? "ok" : "bad");
 render();

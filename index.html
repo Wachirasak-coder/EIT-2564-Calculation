@@ -17,7 +17,7 @@
 <main>
   <section class="finder" aria-labelledby="finder-title">
     <h2 id="finder-title">อยากทราบมาตรฐาน<br>เรื่องไหน?</h2>
-    <p class="lede">ค้นข้อความจากมาตรฐานการติดตั้งทางไฟฟ้าสำหรับประเทศไทย ได้ทุกหน้า พร้อมเลขหน้าและบทที่อ้างอิง</p>
+    <p class="lede">ค้นหัวข้อและเลขตารางในมาตรฐานการติดตั้งทางไฟฟ้าสำหรับประเทศไทย พร้อมเครื่องมือช่วยเลือกขนาดสายดินและสายไฟ</p>
     <form id="searchForm" class="search-box" role="search">
       <label class="sr-only" for="searchInput">ค้นมาตรฐานงานไฟฟ้า</label>
       <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
@@ -25,16 +25,8 @@
       <button type="submit">ค้นหา</button>
     </form>
     <div class="quick-search"><span id="quickLabel">ค้นบ่อย</span><div role="group" aria-labelledby="quickLabel"><button type="button" data-query="ขนาดสายดิน">ขนาดสายดิน</button><button type="button" data-query="ขนาดสายไฟ">ขนาดสายไฟ</button><button type="button" data-query="เบรกเกอร์">เบรกเกอร์</button><button type="button" data-query="แรงดันตก">แรงดันตก</button></div></div>
-    <figure class="spine">
-      <div id="spine" class="spine-track"></div>
-      <figcaption id="spineCaption">แต่ละขีดคือหนึ่งหน้าของมาตรฐาน แบ่งตามบท เมื่อค้นแล้ว หน้าที่พบคำจะถูกไฮไลต์ กดที่บทเพื่อดูเฉพาะบทนั้น</figcaption>
-    </figure>
   </section>
   <div class="layout">
-    <section class="pages" aria-labelledby="pdfTitle">
-      <div class="col-head"><h2 id="pdfTitle">ในมาตรฐาน</h2><span id="pdfCount" class="count">กำลังโหลด</span></div>
-      <div id="pdfResults" aria-live="polite"></div>
-    </section>
     <section class="tools" aria-labelledby="resultsTitle">
       <div class="col-head"><h2 id="resultsTitle">หัวข้อและเครื่องมือ</h2><span id="resultCount" class="count"></span></div>
       <div id="results" aria-live="polite"></div>
@@ -42,7 +34,7 @@
   </div>
 </main>
 <footer class="foot">
-  <p>ผลค้นหาแสดงเลขหน้าของไฟล์ PDF มาตรฐาน วสท. 022001-22 ส่วนเครื่องมือช่วยเลือกใช้ค่าจากตารางในมาตรฐาน ตรวจสอบกับมาตรฐานฉบับจริงและข้อกำหนดของการไฟฟ้าก่อนนำไปใช้ทุกครั้ง</p>
+  <p>ผลค้นหาแสดงหัวข้อและเลขตารางอ้างอิงในมาตรฐาน วสท. 022001-22 ส่วนเครื่องมือช่วยเลือกใช้ค่าจากตารางในมาตรฐาน ตรวจสอบกับมาตรฐานฉบับจริงและข้อกำหนดของการไฟฟ้าก่อนนำไปใช้ทุกครั้ง</p>
 </footer>
 <script type="module" src="js/search.js"></script>
 </body>
