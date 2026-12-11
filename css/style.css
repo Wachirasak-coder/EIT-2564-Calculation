@@ -64,6 +64,25 @@ h1,h2,h3,h4{margin:0;font-weight:700;line-height:1.3}
 .quick-search button{border:1px solid var(--rule);background:transparent;border-radius:3px;padding:4px 12px}
 .quick-search button:hover{border-color:var(--ink);background:var(--sheet)}
 
+
+/* Chapter strip: one tick per page of the printed standard, grouped by chapter.
+   Chapters holding tables of the matched topics rise in brown. */
+.spine{margin:clamp(36px,6vw,56px) 0 0}
+.spine-track{display:flex;gap:3px;height:88px}
+.seg{flex-basis:0;min-width:0;display:flex;flex-direction:column;gap:6px;border:0;padding:0;background:none;text-align:left}
+.seg:disabled{cursor:default}
+.bars{flex:1;display:flex;align-items:flex-end;gap:1px;border-bottom:1px solid var(--ink)}
+.bars i{flex:1 1 0;min-width:0;height:16%;background:#bcc3be;transition:height .45s cubic-bezier(.2,.7,.2,1) var(--d,0ms),background-color .3s var(--d,0ms)}
+.seg.lit .bars i{height:calc(var(--h,1)*100%);background:var(--live)}
+.seg[data-ch="11"] .seg-label{visibility:hidden}
+.seg-label{font-size:11px;line-height:1;color:var(--steel);white-space:nowrap;overflow:hidden}
+.seg.lit .seg-label{color:var(--ink);font-weight:700}
+.seg:not(:disabled):hover .bars i{background:#552b13}
+.filtered .seg.lit[aria-pressed=false] .bars i{background:#b49a8a}
+.seg[aria-pressed=true] .bars{box-shadow:0 0 0 2px var(--neutral)}
+.seg[aria-pressed=true] .seg-label{color:var(--neutral)}
+.spine figcaption{margin-top:14px;font-size:var(--s-1);color:var(--steel);max-width:60em}
+
 /* Two columns */
 .layout{max-width:780px;padding-block:clamp(36px,5vw,56px) 72px}
 .col-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
@@ -119,6 +138,10 @@ input:focus,select:focus{border-color:var(--neutral);outline:0;box-shadow:0 0 0 
   .search-icon{margin-left:10px;width:20px}
   .search-box button{padding:0 16px}
   .guide-grid{grid-template-columns:1fr}
+  .spine-track{height:64px;gap:2px}
+  .bars{gap:0}
+  .seg-label{font-size:9px}
+  .seg:nth-child(n+12):nth-child(-n+15) .seg-label{visibility:hidden}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
-@media print{.wire-band,.search-box,.quick-search,.topic-action,.foot{display:none!important}body{background:#fff}}
+@media print{.spine,.wire-band,.search-box,.quick-search,.topic-action,.foot{display:none!important}body{background:#fff}}
