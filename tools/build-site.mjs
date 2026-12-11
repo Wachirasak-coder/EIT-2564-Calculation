@@ -19,8 +19,7 @@ for (const file of [
   "js/calc/lib.js",
   "js/calc/ground.js",
   "js/calc/cable.js",
-  "data/tables.json",
-  "data/standard-pages.json"
+  "data/tables.json"
 ]) {
   const target = join(out, file);
   await mkdir(resolve(target, ".."), { recursive: true });
