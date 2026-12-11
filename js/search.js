@@ -16,7 +16,48 @@ const topics = [
   ["transformer","เครื่องป้องกันหม้อแปลง","พิกัดอุปกรณ์ป้องกันกระแสเกินหม้อแปลง","6-5","หม้อแปลง transformer"],
   ["condo","โหลดและมิเตอร์อาคารชุด","โหลดห้องชุด มิเตอร์ และโคอินซิเดนต์แฟกเตอร์","9-1,9-2,9-3,9-4,9-5,9-6","อาคารชุด ห้องชุด condo"]
 ];
-let T = null, query = "", active = null;
+// Chapter page ranges of the printed standard (structure only, no standard text).
+const chapters = [
+  [1,"ส่วนนำ","ส่วนนำและสารบัญ"],[37,"1","บทที่ 1 นิยามและข้อกำหนดทั่วไป"],[65,"2","บทที่ 2 มาตรฐานสายไฟฟ้าและบริภัณฑ์ไฟฟ้า"],
+  [73,"3","บทที่ 3 ตัวนำประธาน สายป้อน วงจรย่อย"],[87,"4","บทที่ 4 การต่อลงดิน"],[103,"5","บทที่ 5 ข้อกำหนดการเดินสายและวัสดุ"],
+  [171,"6","บทที่ 6 บริภัณฑ์ไฟฟ้า"],[199,"7","บทที่ 7 บริเวณอันตราย"],[225,"8","บทที่ 8 สถานที่เฉพาะ"],
+  [237,"9","บทที่ 9 อาคารชุด อาคารสูง อาคารขนาดใหญ่พิเศษ"],[249,"10","บทที่ 10 บริภัณฑ์เฉพาะงาน"],[275,"11","บทที่ 11 (ว่าง)"],
+  [277,"12","บทที่ 12 วงจรไฟฟ้าช่วยชีวิต"],[283,"13","บทที่ 13 อาคารใต้ผิวดิน"],[287,"14","บทที่ 14 การติดตั้งไฟฟ้าชั่วคราว"],
+  [291,"ผนวก","ภาคผนวก"]
+];
+const TOTAL_PAGES = 378;
+const chapterOfRef = ref => { const m = /^(\d+)-/.exec(ref); return m ? chapters.findIndex(c => c[1] === m[1]) : chapters.length - 1; };
+const topicChapters = t => t[3].split(",").map(chapterOfRef);
+let T = null, query = "", active = null, chapterFilter = null;
+function buildStrip() {
+  $("#spine").innerHTML = chapters.map((ch,i) => {
+    const end = (chapters[i+1]?.[0] ?? TOTAL_PAGES+1) - 1;
+    let bars = "";
+    for (let p = ch[0]; p <= end; p++) bars += '<i style="--d:' + Math.round(p*1.6) + 'ms"></i>';
+    return '<button type="button" class="seg" data-ch="' + i + '" style="flex-grow:' + (end-ch[0]+1) + '" aria-pressed="false" disabled aria-label="' + escapeHtml(ch[2] + ", หน้า " + ch[0] + "–" + end) + '"><span class="bars">' + bars + '</span><span class="seg-label">' + ch[1] + '</span></button>';
+  }).join("");
+}
+function paintStrip(rows) {
+  const perChapter = new Map();
+  rows.forEach(({t}) => topicChapters(t).forEach(c => perChapter.set(c,(perChapter.get(c) || 0) + 1)));
+  const max = Math.max(1,...perChapter.values());
+  document.querySelectorAll("#spine .seg").forEach(seg => {
+    const i = Number(seg.dataset.ch), n = perChapter.get(i) || 0;
+    seg.disabled = !n;
+    seg.classList.toggle("lit",!!n);
+    seg.style.setProperty("--h",n ? (0.5 + 0.5*n/max).toFixed(2) : "");
+    seg.setAttribute("aria-pressed",String(chapterFilter === i));
+    seg.title = chapters[i][2] + (n ? ", ตารางที่เกี่ยวข้อง " + n + " ตาราง" : "");
+  });
+  $("#spine").classList.toggle("filtered",chapterFilter !== null);
+  const cap = $("#spineCaption");
+  if (!rows.length) cap.textContent = "ไม่มีตารางในบทใดที่ตรงกับคำนี้";
+  else if (chapterFilter !== null) cap.textContent = "แสดงเฉพาะหัวข้อที่มีตารางอยู่ใน" + chapters[chapterFilter][2] + " กดบทเดิมอีกครั้งเพื่อดูทุกบท";
+  else {
+    const lit = [...perChapter.keys()].sort((a,b) => a-b).map(c => chapters[c][2].replace(/^บทที่ /,"บท ").split(" ").slice(0,2).join(" "));
+    cap.textContent = (query ? "ตารางของหัวข้อที่ค้นเจออยู่ใน " : "ตารางที่มีเครื่องมือและหัวข้อในเว็บนี้อยู่ใน ") + lit.join(", ") + " กดที่บทเพื่อดูเฉพาะบทนั้น";
+  }
+}
 function score(t) {
   if (!query) return 1;
   const hay = t.slice(1).join(" ").toLowerCase();
@@ -34,19 +75,22 @@ function columns(form) {
 }
 function form(id) {
   if (!T) return '<p class="inline-error">ยังไม่มีข้อมูลตาราง กรุณาตรวจสอบ data/tables.json</p>';
-  if (id === "ground") return '<form id="groundForm" class="answer-form"><h4>ทราบข้อมูลอะไรอยู่?</h4><div class="guide-grid"><label>สายเมน / ตัวนำประธาน (ตร.มม.)<input name="main" type="number" min="0.1" step="any" inputmode="decimal" placeholder="เช่น 70"></label><label>เบรกเกอร์ / OCPD (A)<input name="breaker" type="number" min="0.1" step="any" inputmode="decimal" placeholder="เช่น 63"></label><label>ความยาววงจร (m) — ไม่บังคับ<input name="length" type="number" min="0" step="any" inputmode="decimal" placeholder="เช่น 20"></label></div><p class="form-help">กรอกสายเมนเพื่อหาสายต่อหลักดิน หรือกรอกเบรกเกอร์เพื่อหาสายดินบริภัณฑ์</p><button class="btn" type="submit">ค้นขนาดสายดิน →</button><div class="answer-output" role="status"></div></form>';
-  const options = Object.entries(T.ampacity || {}).map(([k,t]) => '<option value="' + escapeHtml(k) + '">' + escapeHtml(k + " — " + t.title) + '</option>').join("");
-  return '<form id="cableForm" class="answer-form"><h4>ระบุข้อมูลเพื่อเลือกสายไฟ</h4><div class="guide-grid"><label>โหลดที่ทราบ<input name="load" type="number" min="0.1" step="any" inputmode="decimal" placeholder="เช่น 38"></label><label>หน่วยโหลด<select name="unit"><option value="A">แอมแปร์ (A)</option><option value="kW">กิโลวัตต์ (kW)</option><option value="kVA">กิโลโวลต์แอมแปร์ (kVA)</option></select></label><label>เบรกเกอร์ / OCPD (A)<input name="breaker" type="number" min="0.1" step="any" inputmode="decimal" placeholder="เช่น 40"></label><label>ระบบไฟ<select name="phase"><option value="3">3 เฟส · 400 V</option><option value="1">1 เฟส · 230 V</option></select></label><label>Power factor (สำหรับ kW)<input name="pf" type="number" min="0.01" max="1" step="any" inputmode="decimal" value="0.85"></label><label>วิธีติดตั้ง / ชนิดสาย<select name="table">' + options + '</select></label><label>รูปแบบตัวนำ<select name="column"></select></label><label>อุณหภูมิโดยรอบ (°C)<input name="ambient" type="number" step="any" inputmode="decimal" value="40"></label><label>จำนวนวงจรในช่องเดินสาย<input name="circuits" type="number" min="1" step="1" inputmode="numeric" value="1"></label></div><p class="form-help">กรอกโหลดหรือเบรกเกอร์อย่างน้อยหนึ่งค่า และเลือกวิธีติดตั้งให้ตรงหน้างาน</p><button class="btn" type="submit">ค้นขนาดสายไฟ →</button><div class="answer-output" role="status"></div></form>';
+  if (id === "ground") return '<form id="groundForm" class="answer-form"><h4>ทราบข้อมูลอะไรอยู่?</h4><div class="guide-grid"><label>สายเมน / ตัวนำประธาน (ตร.มม.)<input name="main" type="number" min="0.1" step="any" inputmode="decimal" placeholder="เช่น 70"></label><label>เบรกเกอร์ / OCPD (A)<input name="breaker" type="number" min="0.1" step="any" inputmode="decimal" placeholder="เช่น 63"></label><label>ความยาววงจร (m) ถ้ามี<input name="length" type="number" min="0" step="any" inputmode="decimal" placeholder="เช่น 20"></label></div><p class="form-help">กรอกสายเมนเพื่อหาสายต่อหลักดิน หรือกรอกเบรกเกอร์เพื่อหาสายดินบริภัณฑ์</p><button class="btn" type="submit">ค้นขนาดสายดิน</button><div class="answer-output" role="status"></div></form>';
+  const options = Object.entries(T.ampacity || {}).map(([k,t]) => '<option value="' + escapeHtml(k) + '">' + escapeHtml(k + ": " + t.title) + '</option>').join("");
+  return '<form id="cableForm" class="answer-form"><h4>ระบุข้อมูลเพื่อเลือกสายไฟ</h4><div class="guide-grid"><label>โหลดที่ทราบ<input name="load" type="number" min="0.1" step="any" inputmode="decimal" placeholder="เช่น 38"></label><label>หน่วยโหลด<select name="unit"><option value="A">แอมแปร์ (A)</option><option value="kW">กิโลวัตต์ (kW)</option><option value="kVA">กิโลโวลต์แอมแปร์ (kVA)</option></select></label><label>เบรกเกอร์ / OCPD (A)<input name="breaker" type="number" min="0.1" step="any" inputmode="decimal" placeholder="เช่น 40"></label><label>ระบบไฟ<select name="phase"><option value="3">3 เฟส 400 V</option><option value="1">1 เฟส 230 V</option></select></label><label>Power factor (สำหรับ kW)<input name="pf" type="number" min="0.01" max="1" step="any" inputmode="decimal" value="0.85"></label><label>วิธีติดตั้ง / ชนิดสาย<select name="table">' + options + '</select></label><label>รูปแบบตัวนำ<select name="column"></select></label><label>อุณหภูมิโดยรอบ (°C)<input name="ambient" type="number" step="any" inputmode="decimal" value="40"></label><label>จำนวนวงจรในช่องเดินสาย<input name="circuits" type="number" min="1" step="1" inputmode="numeric" value="1"></label></div><p class="form-help">กรอกโหลดหรือเบรกเกอร์อย่างน้อยหนึ่งค่า และเลือกวิธีติดตั้งให้ตรงหน้างาน</p><button class="btn" type="submit">ค้นขนาดสายไฟ</button><div class="answer-output" role="status"></div></form>';
 }
 function render() {
-  const rows = topics.map((t,i) => ({t,i,s:score(t)})).filter(x => x.s).sort((a,b) => b.s-a.s || a.i-b.i);
-  $("#resultsTitle").textContent = query ? 'ผลค้นหา “' + query + '”' : 'หัวข้อที่ค้นหาบ่อย';
+  const matched = topics.map((t,i) => ({t,i,s:score(t)})).filter(x => x.s).sort((a,b) => b.s-a.s || a.i-b.i);
+  if (chapterFilter !== null && !matched.some(({t}) => topicChapters(t).includes(chapterFilter))) chapterFilter = null;
+  paintStrip(matched);
+  const rows = chapterFilter === null ? matched : matched.filter(({t}) => topicChapters(t).includes(chapterFilter));
+  $("#resultsTitle").textContent = query ? 'ผลค้นหา “' + query + '”' : 'หัวข้อและเครื่องมือ';
   $("#resultCount").textContent = rows.length + " หัวข้อ";
   $("#results").innerHTML = rows.length ? rows.map(({t,i}) => {
     const refs = t[3].split(",").map(ref => '<span class="' + (available(ref) ? '' : 'not-loaded') + '">ตาราง ' + escapeHtml(ref) + '</span>').join("");
-    const action = ["ground","cable"].includes(t[0]) ? '<button type="button" class="topic-action" data-open="' + t[0] + '" aria-expanded="' + (active === t[0]) + '">' + (active === t[0] ? "ซ่อนข้อมูล" : "ดูคำตอบ") + ' →</button>' : "";
-    return '<article class="topic-card"><div class="topic-icon">' + String(i+1).padStart(2,"0") + '</div><div class="topic-body"><div class="topic-head"><div><span class="section-eyebrow">STANDARD REFERENCE</span><h3>' + escapeHtml(t[1]) + '</h3></div>' + action + '</div><p>' + escapeHtml(t[2]) + '</p><div class="ref-chips">' + refs + '</div>' + (active === t[0] ? form(t[0]) : '') + '</div></article>';
-  }).join("") : '<div class="empty-state"><strong>ไม่พบหัวข้อที่ตรงกับคำค้น</strong><p>ลองค้น “สายดิน”, “ขนาดสายไฟ”, “มิเตอร์” หรือเลขตาราง เช่น “4-1”</p></div>';
+    const action = ["ground","cable"].includes(t[0]) ? '<button type="button" class="topic-action" data-open="' + t[0] + '" aria-expanded="' + (active === t[0]) + '">' + (active === t[0] ? "ซ่อนแบบฟอร์ม" : "เปิดเครื่องมือ") + '</button>' : "";
+    return '<article class="topic' + (action ? ' has-tool' : '') + (active === t[0] ? ' open' : '') + '"><div class="topic-head"><h3>' + escapeHtml(t[1]) + '</h3>' + action + '</div><p>' + escapeHtml(t[2]) + '</p><p class="refs">' + refs + '</p>' + (active === t[0] ? form(t[0]) : '') + '</article>';
+  }).join("") : '<div class="message"><strong>ไม่มีหัวข้อเครื่องมือที่ตรงกับคำนี้</strong><p>ลองค้น “สายดิน”, “ขนาดสายไฟ”, “มิเตอร์” หรือเลขตาราง เช่น “4-1”</p></div>';
   if (active === "cable" && $("#cableForm")) columns($("#cableForm"));
 }
 function positive(value,label) {
@@ -55,7 +99,7 @@ function positive(value,label) {
   return n;
 }
 function answer(title,steps,ref,note) {
-  return '<div class="answer-card"><span class="section-eyebrow">คำตอบจากข้อมูลตาราง</span><h4>' + escapeHtml(title) + '</h4><ol>' + steps.map(s => '<li>' + escapeHtml(s) + '</li>').join("") + '</ol><p class="answer-ref">อ้างอิง: วสท. 022001-22 · ' + escapeHtml(ref) + '</p>' + (note ? '<p class="answer-note">' + escapeHtml(note) + '</p>' : '') + '</div>';
+  return '<div class="answer-card"><h4>' + escapeHtml(title) + '</h4><ol>' + steps.map(s => '<li>' + escapeHtml(s) + '</li>').join("") + '</ol><p class="answer-ref">อ้างอิง วสท. 022001-22, ' + escapeHtml(ref) + '</p>' + (note ? '<p class="answer-note">' + escapeHtml(note) + '</p>' : '') + '</div>';
 }
 function groundingResult(f) {
   const d = new FormData(f), main = d.get("main"), breaker = d.get("breaker");
@@ -82,12 +126,13 @@ function cableResult(f) {
   const ambientC = Number(d.get("ambient")), circuits = positive(d.get("circuits"),"จำนวนวงจร");
   if (!Number.isFinite(ambientC) || !Number.isInteger(circuits)) throw new Error("อุณหภูมิหรือจำนวนวงจรไม่ถูกต้อง");
   const r = sizeCable(T,{tableId,column,designA,ocpdA,ambientC,circuits});
-  const title = r.size ? "สายทองแดงอย่างน้อย " + r.size + " ตร.มม. · เบรกเกอร์ " + r.ocpd + " A" : "ไม่พบขนาดสายที่รองรับในตาราง";
-  const note = "เงื่อนไข: " + table.title + "; " + table.columns[column].label + "; " + phase + " เฟส " + voltage + " V; " + ambientC + "°C; " + circuits + " วงจร · ยังไม่ได้ตรวจแรงดันตก ความยาวสาย และเงื่อนไขติดตั้งอื่น";
+  const title = r.size ? "สายทองแดงอย่างน้อย " + r.size + " ตร.มม. ใช้เบรกเกอร์ " + r.ocpd + " A" : "ไม่พบขนาดสายที่รองรับในตาราง";
+  const note = "เงื่อนไข: " + table.title + "; " + table.columns[column].label + "; " + phase + " เฟส " + voltage + " V; " + ambientC + "°C; " + circuits + " วงจร ยังไม่ได้ตรวจแรงดันตก ความยาวสาย และเงื่อนไขติดตั้งอื่น";
   return answer(title,r.steps,r.ref + ", ตาราง 5-8, 5-43/5-44",note);
 }
-$("#searchForm").addEventListener("submit",e => { e.preventDefault(); query = $("#searchInput").value.trim(); active = null; render(); });
-document.querySelectorAll("[data-query]").forEach(b => b.addEventListener("click",() => { query = b.dataset.query; $("#searchInput").value = query; active = query === "ขนาดสายดิน" ? "ground" : query === "ขนาดสายไฟ" ? "cable" : null; render(); }));
+$("#searchForm").addEventListener("submit",e => { e.preventDefault(); query = $("#searchInput").value.trim(); active = null; chapterFilter = null; render(); });
+$("#spine").addEventListener("click",e => { const seg = e.target.closest(".seg"); if (!seg || seg.disabled) return; const i = Number(seg.dataset.ch); chapterFilter = chapterFilter === i ? null : i; active = null; render(); });
+document.querySelectorAll("[data-query]").forEach(b => b.addEventListener("click",() => { query = b.dataset.query; $("#searchInput").value = query; active = query === "ขนาดสายดิน" ? "ground" : query === "ขนาดสายไฟ" ? "cable" : null; chapterFilter = null; render(); }));
 $("#results").addEventListener("click",e => { const b = e.target.closest("[data-open]"); if (!b) return; active = active === b.dataset.open ? null : b.dataset.open; render(); });
 $("#results").addEventListener("change",e => { if (e.target.name === "table") columns(e.target.form); });
 $("#results").addEventListener("submit",e => { e.preventDefault(); const output = e.target.querySelector(".answer-output"); try { output.innerHTML = e.target.id === "groundForm" ? groundingResult(e.target) : cableResult(e.target); } catch (error) { output.innerHTML = '<p class="inline-error">' + escapeHtml(error.message) + '</p>'; } });
@@ -95,4 +140,5 @@ const loaded = await loadTables();
 T = loaded.T;
 $("#dataStatus").textContent = T ? "ข้อมูลอ้างอิงพร้อมใช้งาน" : "ข้อมูลอ้างอิงไม่พร้อม";
 $("#dataStatus").classList.add(T ? "ok" : "bad");
+buildStrip();
 render();
